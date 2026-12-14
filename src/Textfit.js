@@ -20,29 +20,6 @@ function assertElementFitsHeight(el, height) {
 function noop() {}
 
 export default class TextFit extends React.Component {
-    static propTypes = {
-        children: PropTypes.node,
-        text: PropTypes.string,
-        min: PropTypes.number,
-        max: PropTypes.number,
-        mode: PropTypes.oneOf([
-            'single', 'multi'
-        ]),
-        forceSingleModeWidth: PropTypes.bool,
-        throttle: PropTypes.number,
-        onReady: PropTypes.func
-    }
-
-    static defaultProps = {
-        min: 1,
-        max: 100,
-        mode: 'multi',
-        forceSingleModeWidth: true,
-        throttle: 50,
-        autoResize: true,
-        onReady: noop
-    }
-
     constructor(props) {
         super(props);
         if ('perfectFit' in props) {
@@ -55,7 +32,7 @@ export default class TextFit extends React.Component {
     state = {
         fontSize: null,
         ready: false
-    }
+    };
 
     componentDidMount() {
         const { autoResize } = this.props;
@@ -83,10 +60,12 @@ export default class TextFit extends React.Component {
 
     handleWindowResize = () => {
         this.process();
-    }
+    };
 
     process() {
-        const { min, max, mode, forceSingleModeWidth, onReady } = this.props;
+        const {
+            min, max, mode, forceSingleModeWidth, onReady
+        } = this.props;
         const el = this._parent;
         const wrapper = this._child;
 
@@ -120,14 +99,14 @@ export default class TextFit extends React.Component {
         let low = min;
         let high = max;
 
-        this.setState({ ready: false});
+        this.setState({ ready: false });
 
         series([
             // Step 1:
             // Binary search to fit the element's height (multi line) / width (single line)
-            stepCallback => whilst(
+            (stepCallback) => whilst(
                 () => low <= high,
-                whilstCallback => {
+                (whilstCallback) => {
                     if (shouldCancelProcess()) return whilstCallback(true);
                     mid = parseInt((low + high) / 2, 10);
                     this.setState({ fontSize: mid }, () => {
@@ -143,14 +122,14 @@ export default class TextFit extends React.Component {
             // Binary search to fit the element's width (multi line) / height (single line)
             // If mode is single and forceSingleModeWidth is true, skip this step
             // in order to not fit the elements height and decrease the width
-            stepCallback => {
+            (stepCallback) => {
                 if (mode === 'single' && forceSingleModeWidth) return stepCallback();
                 if (testSecondary()) return stepCallback();
                 low = min;
                 high = mid;
                 return whilst(
                     () => low < high,
-                    whilstCallback => {
+                    (whilstCallback) => {
                         if (shouldCancelProcess()) return whilstCallback(true);
                         mid = parseInt((low + high) / 2, 10);
                         this.setState({ fontSize: mid }, () => {
@@ -165,7 +144,7 @@ export default class TextFit extends React.Component {
             },
             // Step 3
             // Limits
-            stepCallback => {
+            (stepCallback) => {
                 // We break the previous loop without updating mid for the final time,
                 // so we do it here:
                 mid = Math.min(low, high);
@@ -180,7 +159,7 @@ export default class TextFit extends React.Component {
                 if (shouldCancelProcess()) return stepCallback(true);
                 this.setState({ fontSize: mid }, stepCallback);
             }
-        ], err => {
+        ], (err) => {
             // err will be true, if another process was triggered
             if (err || shouldCancelProcess()) return;
             this.setState({ ready: true }, () => onReady(mid));
@@ -207,7 +186,7 @@ export default class TextFit extends React.Component {
         const { fontSize, ready } = this.state;
         const finalStyle = {
             ...style,
-            fontSize: fontSize
+            fontSize
         };
 
         const wrapperStyle = {
@@ -216,16 +195,38 @@ export default class TextFit extends React.Component {
         if (mode === 'single') wrapperStyle.whiteSpace = 'nowrap';
 
         return (
-            <div ref={c => this._parent = c} style={finalStyle} {...props}>
-                <div ref={c => this._child = c} style={wrapperStyle}>
+            <div ref={(c) => this._parent = c} style={finalStyle} {...props}>
+                <div ref={(c) => this._child = c} style={wrapperStyle}>
                     {text && typeof children === 'function'
                         ? ready
                             ? children(text)
                             : text
-                        : children
-                    }
+                        : children}
                 </div>
             </div>
         );
     }
 }
+
+TextFit.propTypes = {
+    children: PropTypes.node,
+    text: PropTypes.string,
+    min: PropTypes.number,
+    max: PropTypes.number,
+    mode: PropTypes.oneOf([
+        'single', 'multi'
+    ]),
+    forceSingleModeWidth: PropTypes.bool,
+    throttle: PropTypes.number,
+    onReady: PropTypes.func
+};
+
+TextFit.defaultProps = {
+    min: 1,
+    max: 100,
+    mode: 'multi',
+    forceSingleModeWidth: true,
+    throttle: 50,
+    autoResize: true,
+    onReady: noop
+};
